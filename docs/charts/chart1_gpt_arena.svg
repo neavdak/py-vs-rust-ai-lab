@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="440" viewBox="0 0 980 440">
+<rect width="980" height="440" rx="12" fill="#0d1117"/>
+<rect x="1" y="1" width="978" height="438" rx="11" fill="none" stroke="#30363d" stroke-width="1.5"/>
+<text x="28" y="36" fill="#f0f6fc" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="19" font-weight="700">Experiment 1: Mini-GPT Transformer Training &amp; Inference</text>
+<text x="28" y="58" fill="#8b949e" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13">Hardware: Apple M1 Pro (8C, 16.0GB) + Apple M1 Pro Integrated GPU (Metal / MPS) · 30 steps · identical architecture &amp; deterministic seed (median of 3 trials)</text>
+<rect x="28" y="80" width="445" height="315" rx="8" fill="#161b22" stroke="#30363d"/>
+<text x="44" y="106" fill="#e6edf3" font-family="sans-serif" font-size="14" font-weight="600">Training Loss Convergence (Exact Parity Check)</text>
+<line x1="80" y1="126.0" x2="453" y2="126.0" stroke="#262c36" stroke-dasharray="3 3"/>
+<text x="72" y="130.0" text-anchor="end" fill="#8b949e" font-family="monospace" font-size="11">5.51</text>
+<line x1="80" y1="180.8" x2="453" y2="180.8" stroke="#262c36" stroke-dasharray="3 3"/>
+<text x="72" y="184.8" text-anchor="end" fill="#8b949e" font-family="monospace" font-size="11">4.84</text>
+<line x1="80" y1="235.5" x2="453" y2="235.5" stroke="#262c36" stroke-dasharray="3 3"/>
+<text x="72" y="239.5" text-anchor="end" fill="#8b949e" font-family="monospace" font-size="11">4.16</text>
+<line x1="80" y1="290.2" x2="453" y2="290.2" stroke="#262c36" stroke-dasharray="3 3"/>
+<text x="72" y="294.2" text-anchor="end" fill="#8b949e" font-family="monospace" font-size="11">3.48</text>
+<line x1="80" y1="345.0" x2="453" y2="345.0" stroke="#262c36" stroke-dasharray="3 3"/>
+<text x="72" y="349.0" text-anchor="end" fill="#8b949e" font-family="monospace" font-size="11">2.81</text>
+<text x="80" y="363" fill="#8b949e" font-family="monospace" font-size="11">Step 1</text>
+<text x="453" y="363" text-anchor="end" fill="#8b949e" font-family="monospace" font-size="11">Step 30</text>
+<path d="M 80.0 224.2 L 105.7 233.7 L 144.3 250.2 L 182.9 266.0 L 221.5 279.2 L 260.1 289.1 L 298.7 297.0 L 337.2 313.9 L 375.8 307.5 L 414.4 307.9 L 453.0 330.5" fill="none" stroke="#ef4444" stroke-width="2.8" stroke-linecap="round"/>
+<circle cx="453.0" cy="330.5" r="4.2" fill="#ef4444"/>
+<path d="M 80.0 175.6 L 105.7 143.1 L 144.3 168.0 L 182.9 168.0 L 221.5 158.6 L 260.1 184.4 L 298.7 203.4 L 337.2 200.4 L 375.8 221.0 L 414.4 224.4 L 453.0 232.8" fill="none" stroke="#10b981" stroke-width="2.8" stroke-linecap="round"/>
+<circle cx="453.0" cy="232.8" r="4.2" fill="#10b981"/>
+<path d="M 80.0 224.2 L 105.7 233.7 L 144.3 250.2 L 182.9 266.0 L 221.5 279.2 L 260.1 289.2 L 298.7 297.0 L 337.2 313.9 L 375.8 307.5 L 414.4 307.9 L 453.0 330.5" fill="none" stroke="#3b82f6" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="7 5"/>
+<circle cx="453.0" cy="330.5" r="4.2" fill="#3b82f6"/>
+<circle cx="49" cy="375" r="4.5" fill="#3b82f6"/>
+<text x="58" y="379" fill="#c9d1d9" font-family="sans-serif" font-size="11">Pure Py (2.98)</text>
+<circle cx="187" cy="375" r="4.5" fill="#ef4444"/>
+<text x="196" y="379" fill="#c9d1d9" font-family="sans-serif" font-size="11">Rust Scratch (2.98)</text>
+<circle cx="325" cy="375" r="4.5" fill="#10b981"/>
+<text x="334" y="379" fill="#c9d1d9" font-family="sans-serif" font-size="11">Candle (4.26)</text>
+<rect x="492" y="80" width="460" height="315" rx="8" fill="#161b22" stroke="#30363d"/>
+<text x="508" y="106" fill="#e6edf3" font-family="sans-serif" font-size="14" font-weight="600">Throughput, Cold Start &amp; Peak Memory</text>
+<text x="508" y="128" fill="#8b949e" font-family="sans-serif" font-size="11" font-weight="600">Train Throughput (tok/s)</text>
+<text x="508" y="148" fill="#c9d1d9" font-family="sans-serif" font-size="11">Pure Python</text>
+<rect x="637" y="139" width="215" height="10" rx="5" fill="#0d1117"/>
+<rect x="637" y="139" width="6.0" height="10" rx="5" fill="#3b82f6"/>
+<text x="936" y="148" text-anchor="end" fill="#e6edf3" font-family="monospace" font-size="11">1,160 tok/s</text>
+<text x="508" y="162" fill="#c9d1d9" font-family="sans-serif" font-size="11">Rust Scratch (Rayon)</text>
+<rect x="637" y="153" width="215" height="10" rx="5" fill="#0d1117"/>
+<rect x="637" y="153" width="215.0" height="10" rx="5" fill="#ef4444"/>
+<text x="936" y="162" text-anchor="end" fill="#e6edf3" font-family="monospace" font-size="11">316,832 tok/s</text>
+<text x="508" y="176" fill="#c9d1d9" font-family="sans-serif" font-size="11">Rust + Candle</text>
+<rect x="637" y="167" width="215" height="10" rx="5" fill="#0d1117"/>
+<rect x="637" y="167" width="44.6" height="10" rx="5" fill="#10b981"/>
+<text x="936" y="176" text-anchor="end" fill="#e6edf3" font-family="monospace" font-size="11">65,785 tok/s</text>
+<text x="508" y="188" fill="#8b949e" font-family="sans-serif" font-size="11" font-weight="600">Inference Throughput (tok/s)</text>
+<text x="508" y="208" fill="#c9d1d9" font-family="sans-serif" font-size="11">Pure Python</text>
+<rect x="637" y="199" width="215" height="10" rx="5" fill="#0d1117"/>
+<rect x="637" y="199" width="6.0" height="10" rx="5" fill="#3b82f6"/>
+<text x="936" y="208" text-anchor="end" fill="#e6edf3" font-family="monospace" font-size="11">150 tok/s</text>
+<text x="508" y="222" fill="#c9d1d9" font-family="sans-serif" font-size="11">Rust Scratch (Rayon)</text>
+<rect x="637" y="213" width="215" height="10" rx="5" fill="#0d1117"/>
+<rect x="637" y="213" width="215.0" height="10" rx="5" fill="#ef4444"/>
+<text x="936" y="222" text-anchor="end" fill="#e6edf3" font-family="monospace" font-size="11">27,582 tok/s</text>
+<text x="508" y="236" fill="#c9d1d9" font-family="sans-serif" font-size="11">Rust + Candle</text>
+<rect x="637" y="227" width="215" height="10" rx="5" fill="#0d1117"/>
+<rect x="637" y="227" width="13.4" height="10" rx="5" fill="#10b981"/>
+<text x="936" y="236" text-anchor="end" fill="#e6edf3" font-family="monospace" font-size="11">1,725 tok/s</text>
+<text x="508" y="248" fill="#8b949e" font-family="sans-serif" font-size="11" font-weight="600">Cold Start Latency (ms)</text>
+<text x="508" y="268" fill="#c9d1d9" font-family="sans-serif" font-size="11">Pure Python</text>
+<rect x="637" y="259" width="215" height="10" rx="5" fill="#0d1117"/>
+<rect x="637" y="259" width="215.0" height="10" rx="5" fill="#3b82f6"/>
+<text x="936" y="268" text-anchor="end" fill="#e6edf3" font-family="monospace" font-size="11">46.2 ms</text>
+<text x="508" y="282" fill="#c9d1d9" font-family="sans-serif" font-size="11">Rust Scratch (Rayon)</text>
+<rect x="637" y="273" width="215" height="10" rx="5" fill="#0d1117"/>
+<rect x="637" y="273" width="26.8" height="10" rx="5" fill="#ef4444"/>
+<text x="936" y="282" text-anchor="end" fill="#e6edf3" font-family="monospace" font-size="11">5.8 ms</text>
+<text x="508" y="296" fill="#c9d1d9" font-family="sans-serif" font-size="11">Rust + Candle</text>
+<rect x="637" y="287" width="215" height="10" rx="5" fill="#0d1117"/>
+<rect x="637" y="287" width="26.4" height="10" rx="5" fill="#10b981"/>
+<text x="936" y="296" text-anchor="end" fill="#e6edf3" font-family="monospace" font-size="11">5.7 ms</text>
+<text x="508" y="308" fill="#8b949e" font-family="sans-serif" font-size="11" font-weight="600">Peak RSS Memory (MB)</text>
+<text x="508" y="328" fill="#c9d1d9" font-family="sans-serif" font-size="11">Pure Python</text>
+<rect x="637" y="319" width="215" height="10" rx="5" fill="#0d1117"/>
+<rect x="637" y="319" width="133.3" height="10" rx="5" fill="#3b82f6"/>
+<text x="936" y="328" text-anchor="end" fill="#e6edf3" font-family="monospace" font-size="11">24.0 MB</text>
+<text x="508" y="342" fill="#c9d1d9" font-family="sans-serif" font-size="11">Rust Scratch (Rayon)</text>
+<rect x="637" y="333" width="215" height="10" rx="5" fill="#0d1117"/>
+<rect x="637" y="333" width="45.6" height="10" rx="5" fill="#ef4444"/>
+<text x="936" y="342" text-anchor="end" fill="#e6edf3" font-family="monospace" font-size="11">8.2 MB</text>
+<text x="508" y="356" fill="#c9d1d9" font-family="sans-serif" font-size="11">Rust + Candle</text>
+<rect x="637" y="347" width="215" height="10" rx="5" fill="#0d1117"/>
+<rect x="637" y="347" width="215.0" height="10" rx="5" fill="#10b981"/>
+<text x="936" y="356" text-anchor="end" fill="#e6edf3" font-family="monospace" font-size="11">38.7 MB</text>
+<text x="28" y="422" fill="#8b949e" font-family="sans-serif" font-size="11">Note: Dashed Pure Python loss line overlaps Rust Scratch identically, verifying deterministic mathematical parity.</text>
+</svg>

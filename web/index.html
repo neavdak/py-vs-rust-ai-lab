@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Py vs Rust AI Lab — Systems & GPU Showcase</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">Py<span>vs</span>Rs</div>
+        <div>
+          <h1>Py vs Rust AI Lab</h1>
+          <p class="subtitle">Transformer Training · GPU Kernels · GIL vs Rayon Concurrency</p>
+        </div>
+      </div>
+
+      <div class="hw-bar" id="hw-bar">
+        <div class="hw-chip" id="hw-cpu">Detecting CPU...</div>
+        <div class="hw-chip hw-gpu" id="hw-gpu">Detecting GPU...</div>
+        <div class="preset-switch">
+          <label for="global-preset">Preset</label>
+          <select id="global-preset">
+            <option value="laptop">Laptop / Live Demo</option>
+            <option value="rtx4000">RTX 4000 Showcase</option>
+          </select>
+        </div>
+      </div>
+    </header>
+
+    <section class="engine-strip" id="engine-strip"></section>
+    <div class="setup-banner hidden" id="setup-banner"></div>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="arena">1. Mini-GPT Arena</button>
+      <button class="tab-btn" data-tab="kernels">2. RTX 4000 Kernel Lab</button>
+      <button class="tab-btn" data-tab="bperag">3. BPE &amp; RAG Concurrency</button>
+      <button class="tab-btn" data-tab="code">4. Side-by-Side Code</button>
+    </nav>
+
+    <main>
+      <!-- TAB 1: MINI-GPT ARENA -->
+      <section class="tab-panel active" id="tab-arena">
+        <div class="card controls-card">
+          <div class="controls-grid">
+            <div class="field">
+              <label for="gpt-prompt">Generation Prompt</label>
+              <input id="gpt-prompt" type="text" value="Neural " placeholder="Type prompt..." />
+            </div>
+            <div class="field small">
+              <label for="gpt-steps">Train Steps</label>
+              <input id="gpt-steps" type="number" min="5" max="200" value="30" />
+            </div>
+            <div class="field small">
+              <label for="gpt-dim">Embed Dim</label>
+              <input id="gpt-dim" type="number" min="16" max="256" step="8" value="24" />
+            </div>
+            <div class="field small">
+              <label for="gpt-block">Block Size</label>
+              <input id="gpt-block" type="number" min="8" max="128" step="8" value="24" />
+            </div>
+            <div class="field small">
+              <label for="gpt-batch">Batch Size</label>
+              <input id="gpt-batch" type="number" min="1" max="64" value="4" />
+            </div>
+            <div class="field engines-field">
+              <label>Engines to Race</label>
+              <div class="checkbox-row" id="gpt-engine-checks"></div>
+            </div>
+          </div>
+
+          <details class="corpus-drawer">
+            <summary>Optional: Customize Training Corpus (defaults to built-in 12KB AI/Systems text)</summary>
+            <textarea id="gpt-corpus" rows="4" placeholder="Paste custom text here to train Mini-GPT live on your own data..."></textarea>
+          </details>
+
+          <div class="action-row">
+            <button class="btn primary" id="btn-race-gpt">Race Engines (Train + Generate)</button>
+            <button class="btn secondary" id="btn-gen-only">Test Prompt on Trained Checkpoints</button>
+            <span class="status-text" id="gpt-status">Ready</span>
+          </div>
+        </div>
+
+        <div class="hero-grid" id="gpt-heroes">
+          <div class="hero-card">
+            <div class="hero-label">Rust Scratch vs Pure Python (Train)</div>
+            <div class="hero-value" id="hero-train-speedup">--</div>
+            <div class="hero-sub">Same exact math, zero Python object boxing</div>
+          </div>
+          <div class="hero-card">
+            <div class="hero-label">Inference Speedup</div>
+            <div class="hero-value" id="hero-infer-speedup">--</div>
+            <div class="hero-sub">Autoregressive token decoding throughput</div>
+          </div>
+          <div class="hero-card">
+            <div class="hero-label">Cold Start Latency</div>
+            <div class="hero-value" id="hero-cold-gap">--</div>
+            <div class="hero-sub">Native binary vs interpreter + imports</div>
+          </div>
+          <div class="hero-card">
+            <div class="hero-label">Peak Memory (RSS)</div>
+            <div class="hero-value" id="hero-mem-gap">--</div>
+            <div class="hero-sub">Contiguous f32 slices vs PyFloat heap</div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-head">
+              <h3>Live Training Loss Curve</h3>
+              <span class="badge">Cross-Entropy Loss vs Step</span>
+            </div>
+            <div class="svg-wrap" id="loss-chart"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>Throughput, Cold Start &amp; Memory</h3>
+              <span class="badge">Higher tok/s is better · Lower ms/MB is better</span>
+            </div>
+            <div id="gpt-bars" class="bars-stack"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Side-by-Side Autoregressive Generation</h3>
+            <span class="badge" id="gen-prompt-badge">Prompt: "Neural "</span>
+          </div>
+          <div class="gen-grid" id="gpt-generations">
+            <div class="empty-state">Click <strong>Race Engines</strong> to train and compare live text generation.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: RTX 4000 KERNEL LAB -->
+      <section class="tab-panel" id="tab-kernels">
+        <div class="card controls-card">
+          <div class="controls-grid">
+            <div class="field">
+              <label for="stress-preset">Matrix &amp; Attention Workload Size</label>
+              <select id="stress-preset">
+                <option value="tiny">Tiny (256x256 GEMM + 128-seq Attention)</option>
+                <option value="medium" selected>Medium (1024x1024 GEMM + 256-seq Attention)</option>
+                <option value="rtx4000">RTX 4000 Beast (4096x4096 GEMM + 512-seq Attention)</option>
+              </select>
+            </div>
+            <div class="field engines-field">
+              <label>Engines</label>
+              <div class="checkbox-row" id="stress-engine-checks"></div>
+            </div>
+          </div>
+          <div class="action-row">
+            <button class="btn primary" id="btn-run-stress">Run Kernel Saturation Benchmark</button>
+            <span class="status-text" id="stress-status">Ready</span>
+          </div>
+        </div>
+
+        <div class="callout-info">
+          <strong>Why this matters on your RTX 4000 PC:</strong> At <code>256x256</code>, host dispatch &amp; Python overhead dominate. At <code>4096x4096</code>, both PyTorch CUDA and Rust Candle CUDA saturate GPU Tensor Cores for massive GFLOP/s—while Rust keeps cold start &amp; host RAM dramatically lower.
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-head">
+              <h3>GEMM Matrix Multiply (GFLOP/s)</h3>
+              <span class="badge">Higher is faster</span>
+            </div>
+            <div id="stress-gemm-bars" class="bars-stack"></div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h3>Batched Multi-Head Attention (GFLOP/s)</h3>
+              <span class="badge">Synchronized device timers</span>
+            </div>
+            <div id="stress-attn-bars" class="bars-stack"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Kernel Lab Telemetry &amp; Parity Table</h3>
+          </div>
+          <div class="table-wrap" id="stress-table">
+            <div class="empty-state">Run the kernel benchmark to compare CPU, Metal/CUDA, cold start, and memory.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: BPE & RAG CONCURRENCY -->
+      <section class="tab-panel" id="tab-bperag">
+        <div class="card controls-card">
+          <div class="controls-grid">
+            <div class="field small">
+              <label for="bpe-merges">BPE Merges</label>
+              <input id="bpe-merges" type="number" min="20" max="300" value="100" />
+            </div>
+            <div class="field small">
+              <label for="rag-docs">Vector Docs</label>
+              <input id="rag-docs" type="number" min="500" max="30000" step="500" value="10000" />
+            </div>
+            <div class="field small">
+              <label for="rag-dim">Vector Dim</label>
+              <input id="rag-dim" type="number" min="32" max="512" step="32" value="128" />
+            </div>
+            <div class="field small">
+              <label for="rag-queries">Queries</label>
+              <input id="rag-queries" type="number" min="5" max="100" value="20" />
+            </div>
+          </div>
+          <div class="action-row">
+            <button class="btn primary" id="btn-run-bperag">Run BPE &amp; GIL vs Rayon Benchmark</button>
+            <span class="status-text" id="bperag-status">Ready</span>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-head">
+              <h3>BPE Tokenizer Throughput</h3>
+              <span class="badge">Train Latency &amp; Encode MB/s</span>
+            </div>
+            <div id="bpe-bars" class="bars-stack"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>RAG Cosine Vector Search (QPS)</h3>
+              <span class="badge" id="rag-parity-badge">Top-K Parity: --</span>
+            </div>
+            <div id="rag-bars" class="bars-stack"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Concurrency Breakdown: Why Python Threads Stall</h3>
+          </div>
+          <div id="bperag-summary" class="summary-box">
+            Run the benchmark to see CPython's Global Interpreter Lock (GIL) vs Rust Rayon work-stealing across all CPU cores.
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: SIDE-BY-SIDE CODE -->
+      <section class="tab-panel" id="tab-code">
+        <div class="card">
+          <div class="code-switcher" id="code-switcher"></div>
+          <p class="callout-info" id="code-takeaway">Loading real source code slices...</p>
+          <div class="code-split">
+            <div class="code-pane">
+              <div class="code-pane-head">
+                <span class="dot py"></span>
+                <span id="code-py-file">python_engine/</span>
+              </div>
+              <pre><code id="code-py-body"></code></pre>
+            </div>
+            <div class="code-pane">
+              <div class="code-pane-head">
+                <span class="dot rs"></span>
+                <span id="code-rs-file">rust_engine/</span>
+              </div>
+              <pre><code id="code-rs-body"></code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>

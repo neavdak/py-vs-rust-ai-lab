@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="420" viewBox="0 0 980 420">
+<rect width="980" height="420" rx="12" fill="#0d1117"/>
+<rect x="1" y="1" width="978" height="418" rx="11" fill="none" stroke="#30363d" stroke-width="1.5"/>
+<text x="28" y="36" fill="#f0f6fc" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="19" font-weight="700">Experiment 4: BPE Tokenizer Training Time &amp; Encoding Throughput</text>
+<text x="28" y="58" fill="#8b949e" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="13">Hardware: Apple M1 Pro (8C, 16.0GB) + Apple M1 Pro Integrated GPU (Metal / MPS) · Byte-Pair Encoding across target merge counts</text>
+<rect x="28" y="84" width="450" height="290" rx="8" fill="#161b22" stroke="#30363d"/>
+<text x="44" y="110" fill="#e6edf3" font-family="sans-serif" font-size="13.5" font-weight="600">BPE Merge Training Time (ms — lower is better)</text>
+<line x1="84" y1="134.0" x2="454" y2="134.0" stroke="#262c36" stroke-dasharray="3 3"/>
+<text x="76" y="138.0" text-anchor="end" fill="#8b949e" font-family="monospace" font-size="11">144.5</text>
+<line x1="84" y1="182.5" x2="454" y2="182.5" stroke="#262c36" stroke-dasharray="3 3"/>
+<text x="76" y="186.5" text-anchor="end" fill="#8b949e" font-family="monospace" font-size="11">108.3</text>
+<line x1="84" y1="231.0" x2="454" y2="231.0" stroke="#262c36" stroke-dasharray="3 3"/>
+<text x="76" y="235.0" text-anchor="end" fill="#8b949e" font-family="monospace" font-size="11">72.2</text>
+<line x1="84" y1="279.5" x2="454" y2="279.5" stroke="#262c36" stroke-dasharray="3 3"/>
+<text x="76" y="283.5" text-anchor="end" fill="#8b949e" font-family="monospace" font-size="11">36.1</text>
+<line x1="84" y1="328.0" x2="454" y2="328.0" stroke="#262c36" stroke-dasharray="3 3"/>
+<text x="76" y="332.0" text-anchor="end" fill="#8b949e" font-family="monospace" font-size="11">0.0</text>
+<rect x="104.7" y="265.4" width="37.0" height="62.6" rx="4" fill="#3b82f6"/>
+<text x="123.2" y="259.4" text-anchor="middle" fill="#93c5fd" font-family="monospace" font-size="10.5">46.6</text>
+<rect x="149.7" y="323.4" width="37.0" height="4.6" rx="4" fill="#ef4444"/>
+<text x="168.2" y="317.4" text-anchor="middle" fill="#fca5a5" font-family="monospace" font-size="10.5">3.5</text>
+<text x="145.7" y="346" text-anchor="middle" fill="#c9d1d9" font-family="monospace" font-size="11">40 merges</text>
+<rect x="228.0" y="211.1" width="37.0" height="116.9" rx="4" fill="#3b82f6"/>
+<text x="246.5" y="205.1" text-anchor="middle" fill="#93c5fd" font-family="monospace" font-size="10.5">87.1</text>
+<rect x="273.0" y="319.1" width="37.0" height="8.9" rx="4" fill="#ef4444"/>
+<text x="291.5" y="313.1" text-anchor="middle" fill="#fca5a5" font-family="monospace" font-size="10.5">6.6</text>
+<text x="269.0" y="346" text-anchor="middle" fill="#c9d1d9" font-family="monospace" font-size="11">80 merges</text>
+<rect x="351.3" y="163.6" width="37.0" height="164.4" rx="4" fill="#3b82f6"/>
+<text x="369.8" y="157.6" text-anchor="middle" fill="#93c5fd" font-family="monospace" font-size="10.5">122.4</text>
+<rect x="396.3" y="315.2" width="37.0" height="12.8" rx="4" fill="#ef4444"/>
+<text x="414.8" y="309.2" text-anchor="middle" fill="#fca5a5" font-family="monospace" font-size="10.5">9.5</text>
+<text x="392.3" y="346" text-anchor="middle" fill="#c9d1d9" font-family="monospace" font-size="11">120 merges</text>
+<rect x="502" y="84" width="450" height="290" rx="8" fill="#161b22" stroke="#30363d"/>
+<text x="518" y="110" fill="#e6edf3" font-family="sans-serif" font-size="13.5" font-weight="600">BPE Corpus Encoding Speed (MB/s — higher is better)</text>
+<line x1="558" y1="134.0" x2="928" y2="134.0" stroke="#262c36" stroke-dasharray="3 3"/>
+<text x="550" y="138.0" text-anchor="end" fill="#8b949e" font-family="monospace" font-size="11">36.8</text>
+<line x1="558" y1="182.5" x2="928" y2="182.5" stroke="#262c36" stroke-dasharray="3 3"/>
+<text x="550" y="186.5" text-anchor="end" fill="#8b949e" font-family="monospace" font-size="11">27.6</text>
+<line x1="558" y1="231.0" x2="928" y2="231.0" stroke="#262c36" stroke-dasharray="3 3"/>
+<text x="550" y="235.0" text-anchor="end" fill="#8b949e" font-family="monospace" font-size="11">18.4</text>
+<line x1="558" y1="279.5" x2="928" y2="279.5" stroke="#262c36" stroke-dasharray="3 3"/>
+<text x="550" y="283.5" text-anchor="end" fill="#8b949e" font-family="monospace" font-size="11">9.2</text>
+<line x1="558" y1="328.0" x2="928" y2="328.0" stroke="#262c36" stroke-dasharray="3 3"/>
+<text x="550" y="332.0" text-anchor="end" fill="#8b949e" font-family="monospace" font-size="11">0.0</text>
+<rect x="578.7" y="324.7" width="37.0" height="3.3" rx="4" fill="#3b82f6"/>
+<text x="597.2" y="318.7" text-anchor="middle" fill="#93c5fd" font-family="monospace" font-size="10.5">0.6</text>
+<rect x="623.7" y="163.6" width="37.0" height="164.4" rx="4" fill="#ef4444"/>
+<text x="642.2" y="157.6" text-anchor="middle" fill="#fca5a5" font-family="monospace" font-size="10.5">31.2</text>
+<text x="619.7" y="346" text-anchor="middle" fill="#c9d1d9" font-family="monospace" font-size="11">40 merges</text>
+<rect x="702.0" y="325.0" width="37.0" height="3.0" rx="4" fill="#3b82f6"/>
+<text x="720.5" y="319.0" text-anchor="middle" fill="#93c5fd" font-family="monospace" font-size="10.5">0.3</text>
+<rect x="747.0" y="231.8" width="37.0" height="96.2" rx="4" fill="#ef4444"/>
+<text x="765.5" y="225.8" text-anchor="middle" fill="#fca5a5" font-family="monospace" font-size="10.5">18.2</text>
+<text x="743.0" y="346" text-anchor="middle" fill="#c9d1d9" font-family="monospace" font-size="11">80 merges</text>
+<rect x="825.3" y="325.0" width="37.0" height="3.0" rx="4" fill="#3b82f6"/>
+<text x="843.8" y="319.0" text-anchor="middle" fill="#93c5fd" font-family="monospace" font-size="10.5">0.2</text>
+<rect x="870.3" y="257.1" width="37.0" height="70.9" rx="4" fill="#ef4444"/>
+<text x="888.8" y="251.1" text-anchor="middle" fill="#fca5a5" font-family="monospace" font-size="10.5">13.4</text>
+<text x="866.3" y="346" text-anchor="middle" fill="#c9d1d9" font-family="monospace" font-size="11">120 merges</text>
+<circle cx="34" cy="398" r="5" fill="#3b82f6"/><text x="44" y="402" fill="#e6edf3" font-family="sans-serif" font-size="12">Pure Python</text>
+<circle cx="150" cy="398" r="5" fill="#ef4444"/><text x="160" y="402" fill="#e6edf3" font-family="sans-serif" font-size="12">Rust Scratch</text>
+</svg>
