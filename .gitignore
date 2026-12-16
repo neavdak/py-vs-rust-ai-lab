@@ -12,5 +12,9 @@ rust_engine/target/
 
 # Runtime / local artifacts
 .checkpoints/
+outputs/
+models/
+data/rust_sft_dataset.jsonl
+data/project_domain_corpus.txt
 .DS_Store
 *.log

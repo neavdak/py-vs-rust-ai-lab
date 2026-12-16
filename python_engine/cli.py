@@ -10,6 +10,7 @@ import time
 from typing import Any, Dict
 
 from .bpe_rag import benchmark_vector_search, train_bpe_and_encode
+from .clv_engine import run_clv_benchmark
 from .hw_info import collect_hardware_info, get_peak_rss_mb
 from .scratch_gpt import (
     DeterministicRng,
@@ -229,6 +230,23 @@ def cmd_bpe_rag(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_clv_bench(args: argparse.Namespace) -> int:
+    emit({"type": "ready", "engine": "py_scratch"})
+    res = run_clv_benchmark(
+        csv_path=args.csv,
+        scale_factor=args.scale,
+        epochs=args.epochs,
+        discount_rate=args.discount_rate,
+        retention_lift=args.retention_lift,
+        mc_scenarios=args.mc_scenarios,
+        threads=args.threads,
+        seed=args.seed,
+    )
+    res["peak_rss_mb"] = get_peak_rss_mb()
+    emit({"type": "result", "engine": "py_scratch", "data": res})
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Python AI Benchmark Worker CLI")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -284,6 +302,16 @@ def build_parser() -> argparse.ArgumentParser:
     br.add_argument("--top-k", type=int, default=5)
     br.add_argument("--threads", type=int, default=0)
 
+    clv = sub.add_parser("clv-bench")
+    clv.add_argument("--csv", default="data/raw/Telco-Customer-Churn.csv")
+    clv.add_argument("--scale", type=int, default=1)
+    clv.add_argument("--epochs", type=int, default=80)
+    clv.add_argument("--discount-rate", type=float, default=0.15)
+    clv.add_argument("--retention-lift", type=float, default=0.40)
+    clv.add_argument("--mc-scenarios", type=int, default=1500)
+    clv.add_argument("--threads", type=int, default=0)
+    clv.add_argument("--seed", type=int, default=42)
+
     return p
 
 
@@ -301,6 +329,8 @@ def main() -> int:
             return cmd_stress_gpu(args)
         if args.cmd == "bpe-rag":
             return cmd_bpe_rag(args)
+        if args.cmd == "clv-bench":
+            return cmd_clv_bench(args)
     except Exception as exc:
         emit({"type": "error", "engine": getattr(args, "engine", "python"), "message": str(exc)})
         return 1

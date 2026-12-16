@@ -3,7 +3,9 @@
 mod bpe_rag;
 #[cfg(feature = "candle")]
 mod candle_engine;
+mod clv_engine;
 mod scratch_gpt;
+mod sft_builder;
 
 use crate::scratch_gpt::{
     build_vocab, encode_text, stress_matmul_and_attention, DeterministicRng, ScratchGPT,
@@ -107,6 +109,14 @@ struct Args {
     vec_dim: usize,
     num_queries: usize,
     top_k: usize,
+    csv: String,
+    scale: usize,
+    epochs: usize,
+    discount_rate: f64,
+    retention_lift: f64,
+    mc_scenarios: usize,
+    out_jsonl: String,
+    max_examples: usize,
 }
 
 impl Default for Args {
@@ -140,6 +150,14 @@ impl Default for Args {
             vec_dim: 128,
             num_queries: 20,
             top_k: 5,
+            csv: "data/raw/Telco-Customer-Churn.csv".to_string(),
+            scale: 1,
+            epochs: 80,
+            discount_rate: 0.15,
+            retention_lift: 0.40,
+            mc_scenarios: 1500,
+            out_jsonl: "data/rust_sft_dataset.jsonl".to_string(),
+            max_examples: 4000,
         }
     }
 }
@@ -191,6 +209,22 @@ fn parse_args() -> Result<Args, String> {
             "--vec-dim" => a.vec_dim = next(i)?.parse().map_err(|_| "bad --vec-dim")?,
             "--num-queries" => a.num_queries = next(i)?.parse().map_err(|_| "bad --num-queries")?,
             "--top-k" => a.top_k = next(i)?.parse().map_err(|_| "bad --top-k")?,
+            "--csv" => a.csv = next(i)?,
+            "--scale" => a.scale = next(i)?.parse().map_err(|_| "bad --scale")?,
+            "--epochs" => a.epochs = next(i)?.parse().map_err(|_| "bad --epochs")?,
+            "--discount-rate" => {
+                a.discount_rate = next(i)?.parse().map_err(|_| "bad --discount-rate")?
+            }
+            "--retention-lift" => {
+                a.retention_lift = next(i)?.parse().map_err(|_| "bad --retention-lift")?
+            }
+            "--mc-scenarios" => {
+                a.mc_scenarios = next(i)?.parse().map_err(|_| "bad --mc-scenarios")?
+            }
+            "--out-jsonl" => a.out_jsonl = next(i)?,
+            "--max-examples" => {
+                a.max_examples = next(i)?.parse().map_err(|_| "bad --max-examples")?
+            }
             "--threads" => {
                 let _ = next(i)?;
             }
@@ -426,6 +460,37 @@ fn cmd_bpe_rag(a: &Args) -> Result<(), String> {
     Ok(())
 }
 
+fn cmd_clv_bench(a: &Args) -> Result<(), String> {
+    emit(json!({"type": "ready", "engine": "rust_scratch"}));
+    let mut res = clv_engine::run_clv_benchmark(
+        &a.csv,
+        a.scale,
+        a.epochs,
+        a.discount_rate,
+        a.retention_lift,
+        a.mc_scenarios,
+        a.seed,
+    )?;
+    res["peak_rss_mb"] = json!(get_peak_rss_mb());
+    emit(json!({
+        "type": "result",
+        "engine": "rust_scratch",
+        "data": res,
+    }));
+    Ok(())
+}
+
+fn cmd_prepare_sft(a: &Args) -> Result<(), String> {
+    emit(json!({"type": "ready", "engine": "rust_scratch"}));
+    let res = sft_builder::build_rust_sft_dataset(&a.csv, &a.out_jsonl, a.max_examples)?;
+    emit(json!({
+        "type": "result",
+        "engine": "rust_scratch",
+        "data": res,
+    }));
+    Ok(())
+}
+
 fn main() {
     let args = match parse_args() {
         Ok(a) => a,
@@ -444,6 +509,8 @@ fn main() {
         "generate" => cmd_generate(&args),
         "stress-gpu" => cmd_stress_gpu(&args),
         "bpe-rag" => cmd_bpe_rag(&args),
+        "clv-bench" => cmd_clv_bench(&args),
+        "prepare-sft" => cmd_prepare_sft(&args),
         other => Err(format!("Unknown subcommand: {other}")),
     };
 

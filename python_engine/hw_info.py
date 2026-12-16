@@ -43,6 +43,13 @@ def get_peak_rss_mb() -> float:
 
             psapi = ctypes.WinDLL("psapi")
             kernel32 = ctypes.WinDLL("kernel32")
+            kernel32.GetCurrentProcess.restype = ctypes.c_void_p
+            psapi.GetProcessMemoryInfo.argtypes = [
+                ctypes.c_void_p,
+                ctypes.POINTER(PROCESS_MEMORY_COUNTERS),
+                wintypes.DWORD,
+            ]
+            psapi.GetProcessMemoryInfo.restype = wintypes.BOOL
             handle = kernel32.GetCurrentProcess()
             counters = PROCESS_MEMORY_COUNTERS()
             counters.cb = ctypes.sizeof(PROCESS_MEMORY_COUNTERS)
@@ -199,6 +206,19 @@ def _detect_numpy() -> Optional[str]:
         return None
 
 
+def _detect_clv_stack() -> Dict[str, Any]:
+    """Detect optional deep-learning CLV pipeline packages without heavy imports."""
+    import importlib.util
+
+    pkgs = ["polars", "tensorflow", "xgboost", "lifetimes", "shap", "pandas", "sklearn"]
+    installed = {p: bool(importlib.util.find_spec(p)) for p in pkgs}
+    full_ready = all(installed[p] for p in ("polars", "tensorflow", "xgboost", "lifetimes", "shap"))
+    return {
+        "packages": installed,
+        "full_pipeline_ready": full_ready,
+    }
+
+
 def collect_hardware_info() -> Dict[str, Any]:
     """Collect CPU, RAM, GPU, and Python runtime capabilities."""
     system = platform.system()
@@ -209,6 +229,7 @@ def collect_hardware_info() -> Dict[str, Any]:
     nvidia = _detect_nvidia_smi()
     torch_info = _detect_torch()
     numpy_ver = _detect_numpy()
+    clv_stack = _detect_clv_stack()
 
     gpu_name = None
     gpu_backend = "none"
@@ -242,5 +263,6 @@ def collect_hardware_info() -> Dict[str, Any]:
             "executable": sys.executable,
             "numpy_version": numpy_ver,
             "torch": torch_info,
+            "clv_stack": clv_stack,
         },
     }

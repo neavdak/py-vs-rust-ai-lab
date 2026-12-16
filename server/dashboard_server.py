@@ -1,9 +1,10 @@
-"""Stdlib HTTP + SSE server for Py vs Rust AI Lab."""
+"""Unified Stdlib HTTP + SSE server for Py-Rust CLV & AI Studio."""
 
 from __future__ import annotations
 
+import csv
 import json
-import os
+import mimetypes
 import platform
 import subprocess
 import sys
@@ -11,15 +12,95 @@ import time
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Tuple
-from urllib.parse import parse_qs, urlparse
+from typing import Any, Callable, Dict, List, Optional
+from urllib.parse import parse_qs, unquote, urlparse
 
 from python_engine.hw_info import collect_hardware_info
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 WEB_DIR = ROOT_DIR / "web"
 CORPUS_PATH = ROOT_DIR / "data" / "corpus.txt"
+TELCO_CSV_PATH = ROOT_DIR / "data" / "raw" / "Telco-Customer-Churn.csv"
 CKPT_DIR = ROOT_DIR / ".checkpoints"
+DOCS_IMAGES_DIR = ROOT_DIR / "docs" / "images"
+DOCS_CHARTS_DIR = ROOT_DIR / "docs" / "charts"
+OUTPUTS_DIR = ROOT_DIR / "outputs"
+
+# Verified Telco baseline reference snapshot from the 5-stage Deep Learning CLV pipeline
+VERIFIED_TELCO_BASELINE: Dict[str, Any] = {
+    "source": "verified_reference",
+    "dataset": "telco",
+    "currency": "₹",
+    "runtime_s": 24.85,
+    "total_test_accounts": 1057,
+    "mean_clv_12m": 644.33,
+    "median_clv_12m": 700.29,
+    "ablation": [
+        {
+            "model": "Baseline Tabular ResNet",
+            "roc_auc": 0.8378,
+            "pr_auc": 0.6265,
+            "precision_at_10": 0.717,
+            "f1": 0.5624,
+            "log_loss": 0.4247,
+            "brier": 0.1396,
+        },
+        {
+            "model": "XGBoost (CPU)",
+            "roc_auc": 0.8425,
+            "pr_auc": 0.6498,
+            "precision_at_10": 0.755,
+            "f1": 0.5898,
+            "log_loss": 0.4222,
+            "brier": 0.1377,
+        },
+        {
+            "model": "Hybrid Conv1D + BiGRU + 8-Head Attention + ResNet",
+            "roc_auc": 0.8502,
+            "pr_auc": 0.6637,
+            "precision_at_10": 0.783,
+            "f1": 0.5608,
+            "log_loss": 0.4094,
+            "brier": 0.1340,
+        },
+    ],
+    "executive_summary": {
+        "dataset": "telco",
+        "currency": "₹",
+        "total_test_accounts": 1057,
+        "clv_median_cutoff": 701.89,
+        "churn_prob_median_cutoff": 0.2087,
+        "top_10pct_highest_churn_prob": {
+            "accounts": 106,
+            "total_clv_12m": 45855.12,
+            "expected_revenue_at_risk": 32981.34,
+            "retention_discount_cost": 6878.27,
+            "gross_revenue_saved": 13192.54,
+            "net_revenue_saved": 6314.27,
+        },
+        "top_10pct_highest_revenue_at_risk": {
+            "accounts": 106,
+            "total_clv_12m": 100002.54,
+            "expected_revenue_at_risk": 60232.77,
+            "retention_discount_cost": 15000.38,
+            "gross_revenue_saved": 24093.11,
+            "net_revenue_saved": 9092.73,
+        },
+        "optimal_targeting_pct": 20.0,
+        "optimal_net_revenue_saved": 12339.50,
+        "quadrant_counts": {
+            "High CLV / High Churn Risk": 278,
+            "Low CLV / Low Churn Risk": 277,
+            "High CLV / Low Churn Risk": 251,
+            "Low CLV / High Churn Risk": 251,
+        },
+        "action_playbook_counts": {
+            "Payment friction fix: Offer auto-pay switch bonus & retry outreach": 49,
+            "Price relief: Targeted 15% retention discount on next billing cycle": 37,
+            "Lifecycle check-in: VIP milestone reward or onboarding concierge": 20,
+        },
+    },
+}
 
 
 def find_rust_binary() -> Optional[Path]:
@@ -73,7 +154,11 @@ def get_full_system_info() -> Dict[str, Any]:
     hw = collect_hardware_info()
     rust = probe_rust_info()
     torch_info = hw["python"]["torch"]
+    clv_stack = hw["python"].get("clv_stack", {})
     candle_info = rust.get("candle", {})
+
+    clv_pkgs = clv_stack.get("packages", {})
+    clv_ready_count = sum(1 for k in ("polars", "tensorflow", "xgboost", "lifetimes", "shap") if clv_pkgs.get(k))
 
     engines = {
         "py_scratch": {
@@ -81,7 +166,7 @@ def get_full_system_info() -> Dict[str, Any]:
             "label": "Pure Python",
             "available": True,
             "device": "cpu",
-            "detail": f"CPython {hw['python']['version']} (zero deps)",
+            "detail": f"CPython {hw['python']['version']} (zero-dep GPT + CLV + RAG)",
         },
         "py_torch": {
             "id": "py_torch",
@@ -91,18 +176,18 @@ def get_full_system_info() -> Dict[str, Any]:
             "detail": (
                 f"PyTorch {torch_info.get('version')} ({torch_info.get('device', 'cpu').upper()})"
                 if torch_info.get("installed")
-                else "Optional — run setup_rtx4000 script on college PC"
+                else "Optional — run scripts/setup_studio.ps1 for CUDA"
             ),
         },
         "rust_scratch": {
             "id": "rust_scratch",
-            "label": "Rust Scratch (Rayon)",
+            "label": "Rust + Rayon",
             "available": bool(rust.get("built")),
             "device": "cpu",
             "detail": (
-                f"Native release + Rayon ({rust.get('rayon_threads', hw['cpu_cores'])} threads)"
+                f"Native release + Rayon ({rust.get('rayon_threads', hw['cpu_cores'])}T GPT/CLV/RAG)"
                 if rust.get("built")
-                else "Build with: cargo build --release"
+                else "Build with: cargo build --release --manifest-path rust_engine/Cargo.toml"
             ),
         },
         "rust_candle": {
@@ -113,7 +198,18 @@ def get_full_system_info() -> Dict[str, Any]:
             "detail": (
                 f"Candle 0.9 ({str(candle_info.get('active_device', 'cpu')).upper()})"
                 if rust.get("built") and candle_info.get("compiled")
-                else "Requires Candle feature build"
+                else "Requires Rust + Candle feature build"
+            ),
+        },
+        "clv_deep": {
+            "id": "clv_deep",
+            "label": "CLV Deep Pipeline",
+            "available": bool(clv_stack.get("full_pipeline_ready")),
+            "device": hw["gpu"]["backend"] if clv_stack.get("full_pipeline_ready") else "ref",
+            "detail": (
+                "TF + Polars + XGBoost + Lifetimes + SHAP ready"
+                if clv_stack.get("full_pipeline_ready")
+                else f"{clv_ready_count}/5 DL packages installed (Reference charts + Live Py/Rs CLV ready)"
             ),
         },
     }
@@ -123,6 +219,7 @@ def get_full_system_info() -> Dict[str, Any]:
         "hardware": hw,
         "rust": rust,
         "engines": engines,
+        "telco_ready": TELCO_CSV_PATH.exists(),
         "recommended_preset": "rtx4000" if is_cuda else "laptop",
         "presets": {
             "gpt": {
@@ -137,7 +234,7 @@ def get_full_system_info() -> Dict[str, Any]:
                     "max_new_tokens": 64,
                 },
                 "rtx4000": {
-                    "label": "RTX 4000 High-End Showcase",
+                    "label": "RTX PRO 4000 High-End Showcase",
                     "embed_dim": 64,
                     "heads": 4,
                     "block_size": 48,
@@ -180,6 +277,92 @@ def get_full_system_info() -> Dict[str, Any]:
     }
 
 
+def get_clv_pipeline_status(dataset: str = "telco") -> Dict[str, Any]:
+    """Return live outputs/<dataset> artifacts if present, else verified Telco reference data."""
+    out_dir = OUTPUTS_DIR / dataset
+    live_state_path = out_dir / "live_state.json"
+    summary_path = out_dir / "executive_summary.json"
+    ablation_path = out_dir / "model_ablation.json"
+    targets_path = out_dir / "top_10pct_targets.csv"
+
+    chart_specs = [
+        ("model_comparison.png", "Stage 2: 3-Way Model Ablation & Platt Calibration"),
+        ("shap_summary.png", "Stage 4: Global Tabular SHAP Churn Triggers"),
+        ("shap_temporal_heatmap.png", "Stage 4: Temporal Behavioral SHAP Heatmap"),
+        ("prioritization_matrix.png", "Stage 5: 2x2 CLV vs Churn Prioritization Matrix"),
+        ("roi_sensitivity_curve.png", "Stage 5: Retention Campaign ROI Sensitivity (5%-50%)"),
+    ]
+
+    charts: List[Dict[str, Any]] = []
+    has_live_charts = False
+    for fname, title in chart_specs:
+        live_file = out_dir / fname
+        ref_file = DOCS_IMAGES_DIR / fname
+        if live_file.exists():
+            has_live_charts = True
+            charts.append(
+                {
+                    "name": fname,
+                    "title": title,
+                    "url": f"/outputs/{dataset}/{fname}?t={int(live_file.stat().st_mtime)}",
+                    "source": "live",
+                }
+            )
+        elif ref_file.exists():
+            charts.append(
+                {
+                    "name": fname,
+                    "title": title,
+                    "url": f"/docs/images/{fname}",
+                    "source": "verified_reference",
+                }
+            )
+
+    live_state = None
+    if live_state_path.exists():
+        try:
+            live_state = json.loads(live_state_path.read_text(encoding="utf-8"))
+        except Exception:
+            live_state = None
+
+    exec_summary = None
+    if summary_path.exists():
+        try:
+            exec_summary = json.loads(summary_path.read_text(encoding="utf-8"))
+        except Exception:
+            exec_summary = None
+
+    ablation_live = None
+    if ablation_path.exists():
+        try:
+            ablation_live = json.loads(ablation_path.read_text(encoding="utf-8"))
+        except Exception:
+            ablation_live = None
+
+    top_targets_preview: List[Dict[str, str]] = []
+    if targets_path.exists():
+        try:
+            with open(targets_path, "r", encoding="utf-8", newline="") as f:
+                reader = csv.DictReader(f)
+                for idx, row in enumerate(reader):
+                    if idx >= 10:
+                        break
+                    top_targets_preview.append(dict(row))
+        except Exception:
+            pass
+
+    return {
+        "dataset": dataset,
+        "mode": "live" if (live_state or exec_summary or has_live_charts) else "verified_reference",
+        "live_state": live_state,
+        "executive_summary": exec_summary or VERIFIED_TELCO_BASELINE["executive_summary"],
+        "ablation_live": ablation_live,
+        "ablation_reference": VERIFIED_TELCO_BASELINE["ablation"],
+        "charts": charts,
+        "top_targets_preview": top_targets_preview,
+    }
+
+
 def _read_slice(rel_path: str, needle_start: str, line_count: int) -> Dict[str, Any]:
     path = ROOT_DIR / rel_path
     try:
@@ -202,6 +385,16 @@ def _read_slice(rel_path: str, needle_start: str, line_count: int) -> Dict[str, 
 
 def get_code_comparisons() -> List[Dict[str, Any]]:
     return [
+        {
+            "id": "clv_monte_carlo",
+            "title": "CLV Monte Carlo ROI Stress-Test",
+            "takeaway": (
+                "Identical xorshift64* retention portfolio simulation on Telco Top-10% targets: "
+                "Python ThreadPoolExecutor stalls under the GIL while Rust Rayon fans out across all CPU cores with exact numerical parity."
+            ),
+            "python": _read_slice("python_engine/clv_engine.py", "def _simulate_mc_chunk(", 34),
+            "rust": _read_slice("rust_engine/src/clv_engine.rs", "fn simulate_one_scenario(", 36),
+        },
         {
             "id": "attention",
             "title": "Causal Self-Attention Forward",
@@ -255,7 +448,9 @@ def build_worker_command(engine: str, subcmd: str, extra_args: List[str]) -> Lis
 
     bin_path = find_rust_binary()
     if bin_path is None:
-        raise RuntimeError("Rust binary not built. Run: cargo build --release --manifest-path rust_engine/Cargo.toml")
+        raise RuntimeError(
+            "Rust binary not built. Run: cargo build --release --manifest-path rust_engine/Cargo.toml"
+        )
     cmd = [str(bin_path), subcmd]
     if subcmd in ("train-gpt", "stress-gpu"):
         cmd.extend(["--engine", engine])
@@ -342,7 +537,6 @@ class DashboardHandler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
     def log_message(self, format: str, *args: Any) -> None:
-        # Keep terminal clean unless debugging
         return
 
     def _send_json(self, payload: Any, status: int = 200) -> None:
@@ -354,14 +548,16 @@ class DashboardHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def _send_static(self, rel: str, content_type: str) -> None:
-        file_path = (WEB_DIR / rel).resolve()
-        if not str(file_path).startswith(str(WEB_DIR.resolve())) or not file_path.exists():
+    def _send_file_safe(self, base_dir: Path, rel: str, default_ct: Optional[str] = None) -> None:
+        clean_rel = unquote(rel).lstrip("/")
+        file_path = (base_dir / clean_rel).resolve()
+        if not str(file_path).startswith(str(base_dir.resolve())) or not file_path.is_file():
             self.send_error(HTTPStatus.NOT_FOUND, "Not found")
             return
+        ct = default_ct or mimetypes.guess_type(str(file_path))[0] or "application/octet-stream"
         data = file_path.read_bytes()
         self.send_response(200)
-        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Type", ct)
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
@@ -390,19 +586,85 @@ class DashboardHandler(BaseHTTPRequestHandler):
         qs = parse_qs(parsed.query)
 
         if path in ("/", "/index.html"):
-            self._send_static("index.html", "text/html; charset=utf-8")
+            self._send_file_safe(WEB_DIR, "index.html", "text/html; charset=utf-8")
             return
         if path == "/styles.css":
-            self._send_static("styles.css", "text/css; charset=utf-8")
+            self._send_file_safe(WEB_DIR, "styles.css", "text/css; charset=utf-8")
             return
         if path == "/app.js":
-            self._send_static("app.js", "application/javascript; charset=utf-8")
+            self._send_file_safe(WEB_DIR, "app.js", "application/javascript; charset=utf-8")
+            return
+        if path.startswith("/docs/images/"):
+            self._send_file_safe(DOCS_IMAGES_DIR, path[len("/docs/images/") :])
+            return
+        if path.startswith("/docs/charts/"):
+            self._send_file_safe(DOCS_CHARTS_DIR, path[len("/docs/charts/") :])
+            return
+        if path.startswith("/outputs/"):
+            self._send_file_safe(OUTPUTS_DIR, path[len("/outputs/") :])
             return
         if path == "/api/info":
             self._send_json(get_full_system_info())
             return
         if path == "/api/code":
             self._send_json({"comparisons": get_code_comparisons()})
+            return
+        if path == "/api/clv/pipeline":
+            ds = qs.get("dataset", ["telco"])[0]
+            if ds not in ("telco", "kkbox"):
+                ds = "telco"
+            self._send_json(get_clv_pipeline_status(ds))
+            return
+        if path == "/api/blackwell/status":
+            bw_dir = OUTPUTS_DIR / "blackwell_training"
+            clv_rep = None
+            gpt_rep = None
+            gpt500_rep = None
+            qwen3b_rep = None
+            for fname, target in (
+                ("clv_training_report.json", "clv"),
+                ("gpt_training_report.json", "gpt"),
+                ("gpt_500m_report.json", "gpt500"),
+                ("qwen3b_finetune_report.json", "qwen3b"),
+            ):
+                p = bw_dir / fname
+                if p.exists():
+                    try:
+                        obj = json.loads(p.read_text(encoding="utf-8"))
+                        if target == "clv":
+                            clv_rep = obj
+                        elif target == "gpt":
+                            gpt_rep = obj
+                        elif target == "gpt500":
+                            gpt500_rep = obj
+                        else:
+                            qwen3b_rep = obj
+                    except Exception:
+                        pass
+            clv_chart = bw_dir / "clv_blackwell_dashboard.png"
+            gpt_chart = bw_dir / "gpt_blackwell_curves.png"
+            gpt500_chart = bw_dir / "gpt_500m_curves.png"
+            qwen3b_chart = bw_dir / "qwen3b_finetune_curves.png"
+            self._send_json(
+                {
+                    "clv_report": clv_rep,
+                    "gpt_report": gpt_rep,
+                    "gpt500_report": gpt500_rep,
+                    "qwen3b_report": qwen3b_rep,
+                    "clv_chart_url": f"/outputs/blackwell_training/clv_blackwell_dashboard.png?t={int(clv_chart.stat().st_mtime)}"
+                    if clv_chart.exists()
+                    else None,
+                    "gpt_chart_url": f"/outputs/blackwell_training/gpt_blackwell_curves.png?t={int(gpt_chart.stat().st_mtime)}"
+                    if gpt_chart.exists()
+                    else None,
+                    "gpt500_chart_url": f"/outputs/blackwell_training/gpt_500m_curves.png?t={int(gpt500_chart.stat().st_mtime)}"
+                    if gpt500_chart.exists()
+                    else None,
+                    "qwen3b_chart_url": f"/outputs/blackwell_training/qwen3b_finetune_curves.png?t={int(qwen3b_chart.stat().st_mtime)}"
+                    if qwen3b_chart.exists()
+                    else None,
+                }
+            )
             return
 
         if path.startswith("/api/stream/"):
@@ -420,6 +682,15 @@ class DashboardHandler(BaseHTTPRequestHandler):
     def _int_param(self, qs: Dict[str, List[str]], key: str, default: int, lo: int, hi: int) -> int:
         try:
             val = int(qs.get(key, [str(default)])[0])
+            return max(lo, min(hi, val))
+        except ValueError:
+            return default
+
+    def _float_param(
+        self, qs: Dict[str, List[str]], key: str, default: float, lo: float, hi: float
+    ) -> float:
+        try:
+            val = float(qs.get(key, [str(default)])[0])
             return max(lo, min(hi, val))
         except ValueError:
             return default
@@ -444,7 +715,37 @@ class DashboardHandler(BaseHTTPRequestHandler):
             info = get_full_system_info()
             avail = info["engines"]
 
-            if path == "/api/stream/train-gpt":
+            if path == "/api/stream/clv-bench":
+                scale = self._int_param(qs, "scale", 1, 1, 20)
+                epochs = self._int_param(qs, "epochs", 80, 10, 300)
+                discount_rate = self._float_param(qs, "discount_rate", 0.15, 0.01, 0.50)
+                retention_lift = self._float_param(qs, "retention_lift", 0.40, 0.05, 0.90)
+                mc_scenarios = self._int_param(qs, "mc_scenarios", 1500, 100, 10000)
+
+                for eng in ["py_scratch", "rust_scratch"]:
+                    if disconnected:
+                        break
+                    if not avail.get(eng, {}).get("available"):
+                        emit_sse(
+                            {
+                                "type": "skipped",
+                                "engine": eng,
+                                "message": avail.get(eng, {}).get("detail", "Unavailable"),
+                            }
+                        )
+                        continue
+                    emit_sse({"type": "start", "engine": eng})
+                    args = [
+                        "--csv", str(TELCO_CSV_PATH),
+                        "--scale", str(scale),
+                        "--epochs", str(epochs),
+                        "--discount-rate", str(discount_rate),
+                        "--retention-lift", str(retention_lift),
+                        "--mc-scenarios", str(mc_scenarios),
+                    ]
+                    run_worker_stream(eng, "clv-bench", args, emit_sse, active_procs)
+
+            elif path == "/api/stream/train-gpt":
                 engines = self._parse_engines(qs, ["py_scratch", "rust_scratch", "rust_candle"])
                 embed_dim = self._int_param(qs, "embed_dim", 24, 16, 256)
                 heads = self._int_param(qs, "heads", 4, 1, 16)
@@ -580,7 +881,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
 def serve_dashboard(port: int = 8765, open_browser: bool = True) -> None:
     server = ThreadingHTTPServer(("127.0.0.1", port), DashboardHandler)
     url = f"http://127.0.0.1:{port}"
-    print(f"Py vs Rust AI Lab Dashboard running at {url}")
+    print(f"Py-Rust CLV & AI Studio Dashboard running at {url}")
     print("Press Ctrl+C to stop.")
     if open_browser:
         try:
@@ -592,6 +893,6 @@ def serve_dashboard(port: int = 8765, open_browser: bool = True) -> None:
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\nShutting down dashboard server...")
+        print("\nShutting down Studio dashboard server...")
     finally:
         server.server_close()

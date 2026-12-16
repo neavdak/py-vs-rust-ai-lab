@@ -29,6 +29,41 @@ More charts & analysis in **[RESEARCH.md](RESEARCH.md)** ([GIL vs Rayon](docs/ch
 
 ---
 
+## NVIDIA RTX PRO 4000 Blackwell (24 GB) · 24-Core Rust-First CLV & Pretrained `Qwen2.5-3B` Expansion
+
+Executed bare-metal on **Windows AMD64 · 24-Core Intel Xeon · 63.5 GB RAM · NVIDIA RTX PRO 4000 Blackwell (`23.89 GB GDDR7`, `sm_120`, `PyTorch 2.11.0+cu128`, `rustc 1.100.1`)**:
+
+| Workload | Pure Python (CPU) | Native Rust + 24-Core Rayon | RTX PRO 4000 Blackwell (`bf16` GPU) | Outcome |
+| :--- | ---: | ---: | ---: | :--- |
+| **Telco CLV + Churn End-to-End (`7K` rows)** | `1,026.7 ms` | **`50.8 ms`** | `10.53s` *(1.46M Deep Hybrid Attn)* | **`20.0×` faster** in Rust (exact `AUC 0.8263`, `Net ₹10,750.52`) |
+| **Monte Carlo Portfolio VaR (`1,500` runs)** | `134.5 ms` *(16T GIL)* | **`0.4 ms`** *(24T Rayon)* | — | **`305.4×` faster** in Rust (exact `MC_Checksum` parity) |
+| **24-Core SFT Dataset Synthesis (`4,240` chats)** | — | **`95.96 ms`** (`44,187 ex/s`) | — | Synthesizes `5.37 MB` scored CLV/SHAP/Systems JSONL in `<0.1s` |
+| **Pretrained `Qwen2.5-3B-Instruct` LoRA (`3.15B`)** | — | Data prep (`96 ms`) | **`15.94 min`** · `1,526 tok/s` · **`16.67 GB` VRAM** | Val Loss **`2.0805 → 0.2050`** · Val PPL **`8.01 → 1.23`** |
+| **Blackwell-Scaled GPT (`19M` / `500.83M`)** | — | — | **`392,397 tok/s`** (`19M`) · **`13,880 tok/s`** (`500.83M`) | `500.83M` trained `16.38M` tok in `19.68 min` (`9.27 GB` VRAM, PPL `3.21`) |
+
+| Rust-First `Qwen2.5-3B-Instruct` `bf16` LoRA (`Val PPL 1.23`) | `500.83M` Blackwell GPT Domain Training (`1,000` Steps) |
+| :---: | :---: |
+| ![Qwen2.5-3B Blackwell Fine-Tuning](docs/charts/qwen3b_finetune_curves.png) | ![500.83M Blackwell GPT Curves](docs/charts/gpt_500m_curves.png) |
+
+**Run the Rust-First Blackwell Suite:**
+```powershell
+# Compile native 24-core Rust engine
+cargo build --release --no-default-features --manifest-path rust_engine/Cargo.toml
+
+# Race Python vs Rust on real IBM Telco CLV, Churn, SHAP & Monte Carlo VaR
+python run.py clv-bench --scale 1 --mc-scenarios 1500
+
+# Synthesize 4,240 SFT chats in Rust (96 ms) & fine-tune pretrained Qwen2.5-3B on RTX PRO 4000 Blackwell
+python run.py finetune-qwen3b --epochs 1 --batch-size 4 --grad-accum 4 --lora-r 32
+
+# Chat with your fine-tuned 3.15B CLV & Systems Copilot
+python run.py chat-qwen3b --prompt "Why should we use Rust + Rayon as the main component and Python only for thin GPU kernels?"
+```
+
+Full Blackwell JSON reports committed under [`results/rtx_pro_4000_blackwell/`](results/rtx_pro_4000_blackwell/).
+
+---
+
 ## Architecture: Four Engines, One Fair Protocol
 
 1. **Pure Python (`python_engine/scratch_gpt.py`, `bpe_rag.py`)** — Zero dependencies. Reveals interpreter overhead, `PyFloat` heap boxing, and the Global Interpreter Lock (GIL).
